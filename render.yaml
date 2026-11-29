@@ -1,0 +1,17 @@
+# Configuración del servicio en Render (Blueprint): infraestructura como código.
+# Render lee este archivo desde la rama main para crear y configurar el servicio.
+services:
+  - type: web                    # servicio web con URL pública
+    name: cafeteras-ml           # define la URL: https://cafeteras-ml.onrender.com
+    runtime: docker              # se construye con el Dockerfile del repositorio
+    plan: free
+    region: virginia             # la región disponible más cercana a Colombia
+    branch: main
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /salud      # la versión nueva solo recibe tráfico si responde aquí
+    autoDeployTrigger: "off"     # no despliega solo: lo ordena GitHub Actions tras las pruebas
+    envVars:
+      - key: GRAMOS_POR_TAZA     # supuesto de gramos de café por taza
+        value: "8"
+      - key: WEB_CONCURRENCY     # número de procesos de Gunicorn
+        value: "2"
