@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block titulo %}Productos{% endblock %}
+{% block contenido %}
+<h1>Productos revisados</h1>
+<p>{{ fichas|length }} fichas de producto.</p>
+<table>
+  <tr><th>Producto</th><th>Precio</th><th>Calificación</th><th>Resumen de opiniones</th></tr>
+  {% for f in fichas %}
+  <tr>
+    <td><a href="{{ f.url }}">{{ f.producto }}</a></td>
+    <td>{{ "$" ~ f.precio if f.precio else "-" }}</td>
+    <td>{{ f.calificacion or "-" }}</td>
+    <td>{{ f.resumen_ia or "-" }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

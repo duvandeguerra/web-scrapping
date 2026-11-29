@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h1>Comparación de cafeteras: cápsulas y grano o molido</h1>
+<p>Datos de {{ total }} publicaciones después de quitar duplicados, accesorios y productos fuera de categoría.</p>
+
+<h2>Valores principales</h2>
+<table>
+  <tr><th>Concepto</th><th>Valor</th></tr>
+  <tr><td>Costo por taza con cápsulas</td><td>{{ costos.taza_capsulas|cop }}</td></tr>
+  <tr><td>Costo por taza con grano o molido</td><td>{{ costos.taza_grano_molido|cop }}</td></tr>
+  <tr><td>Precio de máquina de cápsulas (mediana)</td><td>{{ costos.maquina_capsulas|cop }}</td></tr>
+  <tr><td>Precio de máquina de grano o molido (mediana)</td><td>{{ costos.maquina_grano_molido|cop }}</td></tr>
+</table>
+
+<h2>Precios por categoría</h2>
+<table>
+  <tr><th>Categoría</th><th>Registros</th><th>Mediana</th><th>Mínimo</th><th>Máximo</th></tr>
+  {% for fila in tabla %}
+  <tr>
+    <td>{{ fila.categoria }}</td><td>{{ fila.registros }}</td>
+    <td>{{ fila.mediana|cop }}</td><td>{{ fila.minimo|cop }}</td><td>{{ fila.maximo|cop }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}
