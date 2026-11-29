@@ -1,3 +1,8 @@
+# Pipeline de CI/CD del proyecto.
+#   CI: en cada push y pull request se revisa el código, se ejecutan las pruebas
+#       y se construye y prueba la imagen Docker de la aplicación.
+#   CD: cuando un cambio llega a main se publica el notebook en GitHub Pages
+#       y se despliega la aplicación web en Render.
 name: CI/CD
 
 on:
@@ -5,16 +10,20 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
-  workflow_dispatch:
+  workflow_dispatch:            # permite ejecutarlo a mano desde la pestaña Actions
 
 permissions:
-  contents: read
+  contents: read                # mínimo privilegio: por defecto, solo lectura
 
-concurrency:
+concurrency:                    # dos cambios seguidos en la misma rama: se cancela el anterior
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  PYTHON_VERSION: "3.14"
+
 jobs:
+  # 1. Calidad del código y pruebas automatizadas
   pruebas:
     name: Pruebas (CI)
     runs-on: ubuntu-latest
@@ -25,19 +34,47 @@ jobs:
       - name: Instalar Python
         uses: actions/setup-python@v7
         with:
-          python-version: "3.14"
-          cache: pip
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip            # reutiliza las dependencias descargadas en ejecuciones anteriores
 
       - name: Instalar dependencias
         run: pip install -r requirements.txt
 
       - name: Revisar estilo de código
-        run: ruff check scraping tests
+        run: ruff check scraping app tests
 
       - name: Ejecutar pruebas automatizadas
         run: pytest -v
 
-  construir:
+  # 2. Construye la imagen Docker y comprueba que la aplicación arranca
+  imagen:
+    name: Imagen Docker (CI)
+    needs: pruebas
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v7
+
+      - name: Construir la imagen
+        run: docker build -t cafeteras:${{ github.sha }} .
+
+      - name: Iniciar el contenedor
+        run: >
+          docker run -d --name app -p 8000:8000
+          -e APP_VERSION=${{ github.sha }}
+          cafeteras:${{ github.sha }}
+
+      - name: Prueba de humo (el servicio responde en /salud)
+        run: |
+          for i in $(seq 1 20); do
+            if curl -fsS http://localhost:8000/salud; then exit 0; fi
+            sleep 3
+          done
+          docker logs app
+          exit 1
+
+  # 3. Genera los datos y el notebook en HTML (solo en main)
+  informe:
     name: Generar datos e informe
     needs: pruebas
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
@@ -49,13 +86,13 @@ jobs:
       - name: Instalar Python
         uses: actions/setup-python@v7
         with:
-          python-version: "3.14"
+          python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
 
       - name: Instalar dependencias
         run: pip install -r requirements.txt
 
-      - name: Extracción con BeautifulSoup
+      - name: Extracción con BeautifulSoup (incluye la puerta de calidad)
         run: python -m scraping.pipeline
 
       - name: Extracción con Scrapy
@@ -75,12 +112,13 @@ jobs:
         with:
           path: site
 
-  desplegar:
-    name: Desplegar (CD)
-    needs: construir
+  # 4. Publica el notebook en GitHub Pages
+  pages:
+    name: Publicar informe (Pages)
+    needs: informe
     runs-on: ubuntu-latest
     permissions:
-      pages: write
+      pages: write              # solo este trabajo puede escribir en Pages
       id-token: write
     environment:
       name: github-pages
