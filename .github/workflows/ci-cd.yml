@@ -127,3 +127,38 @@ jobs:
       - name: Publicar en GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+
+  # 5. Despliega la aplicación en Render y verifica la versión publicada
+  render:
+    name: Desplegar aplicación (Render)
+    needs: imagen               # solo si la imagen se construyó y arrancó bien
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20         # límite de seguridad para no dejar el trabajo colgado
+    environment:
+      name: produccion          # aparece en la sección Deployments del repositorio
+      url: ${{ vars.APP_URL }}
+    steps:
+      - name: Solicitar el despliegue a Render
+        env:
+          DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: curl -fsS -X POST "$DEPLOY_HOOK" -o /dev/null
+
+      - name: Verificar que la nueva versión esté en línea
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+          VERSION: ${{ github.sha }}
+        run: |
+          # Render construye la imagen y la pone en línea; el plan gratuito puede tardar.
+          # Se consulta /salud hasta que la versión publicada sea la de este commit.
+          for i in $(seq 1 60); do
+            publicada=$(curl -fs --max-time 60 "$APP_URL/salud" | jq -r '.version' || true)
+            echo "Intento $i: versión en línea ${publicada:-sin respuesta}"
+            if [ "$publicada" = "$VERSION" ]; then
+              echo "Despliegue verificado en $APP_URL"
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "La versión $VERSION no quedó en línea a tiempo"
+          exit 1
