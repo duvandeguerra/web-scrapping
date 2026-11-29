@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block titulo %}Calculadora{% endblock %}
+{% block contenido %}
+<h1>Calculadora de gasto</h1>
+
+<form method="get">
+  <p>
+    Personas que toman café:
+    <input type="number" name="personas" min="1" max="10" value="{{ r.personas }}">
+  </p>
+  <p>
+    Tazas al día por persona:
+    <input type="number" name="tazas" min="1" max="10" value="{{ r.tazas_por_persona }}">
+  </p>
+  <p><input type="submit" value="Calcular"></p>
+</form>
+
+<h2>Resultado</h2>
+<table>
+  <tr><th></th><th>Cápsulas</th><th>Grano o molido</th></tr>
+  <tr><td>Tazas al mes</td><td>{{ r.tazas_mes }}</td><td>{{ r.tazas_mes }}</td></tr>
+  <tr><td>Gasto mensual en café</td><td>{{ r.mes_capsulas|cop }}</td><td>{{ r.mes_grano_molido|cop }}</td></tr>
+  <tr><td>Precio de la máquina</td><td>{{ r.maquina_capsulas|cop }}</td><td>{{ r.maquina_grano_molido|cop }}</td></tr>
+  <tr><td>Total primer año</td><td>{{ r.primer_ano_capsulas|cop }}</td><td>{{ r.primer_ano_grano_molido|cop }}</td></tr>
+</table>
+
+<p>
+  {% if r.meses_equilibrio is none %}
+    Con estos datos las cápsulas cuestan menos por taza.
+  {% elif r.meses_equilibrio == 0 %}
+    La cafetera de grano o molido cuesta menos desde el primer mes.
+  {% else %}
+    La cafetera de grano o molido recupera la diferencia de precio en {{ r.meses_equilibrio }} meses.
+  {% endif %}
+</p>
+
+<h2>Gasto acumulado (máquina + café)</h2>
+<table>
+  <tr><th>Mes</th><th>Cápsulas</th><th>Grano o molido</th></tr>
+  {% for fila in acumulado %}
+  <tr><td>{{ fila.mes }}</td><td>{{ fila.capsulas|cop }}</td><td>{{ fila.grano_molido|cop }}</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}
